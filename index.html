@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stretch Print – exact-size print sheets, no cropping</title>
+  <meta name="description" content="Resize any image to an exact print size by stretching (never cropping) and lay out copies on A4, A3, A5, Letter or Legal as a print-ready PDF. Runs entirely in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='3' width='22' height='26' rx='3' fill='%23ffffff' stroke='%231f6feb' stroke-width='2'/><rect x='9' y='8' width='14' height='16' rx='1.5' fill='%231f6feb'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Stretch Print</h1>
+        <p>Images resized to the exact size you need. Never cropped. Ready to print.</p>
+      </div>
+    </div>
+    <span class="private">Runs in your browser. Images are never uploaded.</span>
+  </header>
+
+  <main class="layout">
+    <section class="controls" aria-label="Settings">
+
+      <div class="card">
+        <h2><span class="step">1</span> Images</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*" multiple hidden>
+          <strong>Drop images here</strong>
+          <span>or click to choose (PNG, JPG, WEBP…)</span>
+        </label>
+        <ul class="thumbs" id="thumbs"></ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">2</span> Print size of each image</h2>
+        <div class="row size-row">
+          <label class="field">Width
+            <input type="number" id="w" value="10" min="0.1" step="0.1" inputmode="decimal">
+          </label>
+          <button class="swap" id="swap" type="button" title="Swap width and height" aria-label="Swap width and height">⇄</button>
+          <label class="field">Height
+            <input type="number" id="h" value="18" min="0.1" step="0.1" inputmode="decimal">
+          </label>
+          <label class="field unit">Unit
+            <select id="unit">
+              <option value="cm" selected>cm</option>
+              <option value="mm">mm</option>
+              <option value="in">inch</option>
+            </select>
+          </label>
+        </div>
+        <div class="presets" id="presets"></div>
+        <p class="hint">The image is stretched to fill exactly this size. Nothing is cut off and no borders are added.</p>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">3</span> Paper</h2>
+        <div class="row">
+          <label class="field">Paper
+            <select id="paper"></select>
+          </label>
+          <label class="field">Orientation
+            <select id="orient">
+              <option value="auto" selected>Auto (fits most)</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">Copies of each image
+            <input type="number" id="copies" min="1" step="1" placeholder="Fill the sheet">
+          </label>
+          <label class="field">Gap between (mm)
+            <input type="number" id="gap" value="4" min="0" step="0.5">
+          </label>
+          <label class="field">Edge margin (mm)
+            <input type="number" id="margin" value="3" min="0" step="0.5">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="marks" checked> Cut marks</label>
+      </div>
+
+      <div class="card go">
+        <p class="info" id="info" role="status"></p>
+        <button class="primary" id="make" type="button" disabled>Download PDF</button>
+        <p class="hint">Print at <b>Actual size / 100%</b>, not “Fit to page”, so every card comes out the exact size.</p>
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Preview">
+      <div class="preview-head">
+        <h2>Preview</h2>
+        <div class="pager" id="pager" hidden>
+          <button type="button" id="prev" aria-label="Previous page">‹</button>
+          <span id="pageLabel">Page 1 of 1</span>
+          <button type="button" id="next" aria-label="Next page">›</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="canvas" aria-label="Sheet preview"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="pdf.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
