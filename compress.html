@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compress & Convert – make files fit upload limits</title>
+  <meta name="description" content="Shrink PDF, JPG, PNG and WEBP files under 100 KB, 1 MB, 2 MB or any limit, and convert between formats. Runs entirely in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='3' width='22' height='26' rx='3' fill='%23ffffff' stroke='%231f6feb' stroke-width='2'/><rect x='9' y='8' width='14' height='16' rx='1.5' fill='%231f6feb'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Compress &amp; Convert</h1>
+        <p>Get PDFs and images under an upload limit, keeping as much quality as possible.</p>
+      </div>
+    </div>
+    <nav class="tools" aria-label="Tools">
+      <a href="index.html">Print sheets</a>
+      <a href="compress.html" aria-current="page">Compress &amp; convert</a>
+    </nav>
+    <span class="private">Runs in your browser. Files are never uploaded.</span>
+  </header>
+
+  <main class="single">
+    <div class="card">
+      <h2><span class="step">1</span> What do you need?</h2>
+      <div class="row">
+        <label class="field">Maximum size of each file
+          <select id="target">
+            <option value="100000">100 KB</option>
+            <option value="200000">200 KB</option>
+            <option value="500000">500 KB</option>
+            <option value="1000000" selected>1 MB</option>
+            <option value="2000000">2 MB</option>
+            <option value="5000000">5 MB</option>
+            <option value="custom">Custom…</option>
+            <option value="none">No limit, just optimise / convert</option>
+          </select>
+        </label>
+        <label class="field" id="customField" hidden>Custom size (KB)
+          <input type="number" id="custom" min="10" step="10" value="300" inputmode="numeric">
+        </label>
+        <label class="field">Save as
+          <select id="format">
+            <option value="auto" selected>Auto (best for each file)</option>
+            <option value="pdf">PDF</option>
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WEBP</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">A file that already fits and needs no conversion is left exactly as it is.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Files</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".pdf,application/pdf,image/*" multiple hidden>
+        <strong>Drop files here</strong>
+        <span>or click to choose (PDF, JPG, PNG, WEBP, GIF, BMP…). You can also paste.</span>
+      </label>
+      <ul class="results" id="results"></ul>
+      <div class="actions" id="actions" hidden>
+        <span id="summary" role="status"></span>
+        <button type="button" class="link" id="clear">Clear</button>
+        <button type="button" class="primary" id="all">Download all</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MiniPdf: the project's own PDF writer. pdf-lib and PDF.js are fetched only when a PDF is added. -->
+  <script src="pdf.js"></script>
+  <script src="compress.js"></script>
+</body>
+</html>

@@ -142,3 +142,39 @@ input[type=number]:focus, select:focus { outline: 2px solid var(--accent-soft); 
 }
 @media (max-width: 900px) { .preview { position: static; } .stage { height: 70vh; } }
 #canvas { max-width: 100%; max-height: 100%; box-shadow: 0 4px 18px rgba(0, 0, 0, .18); background: #fff; }
+
+/* tool switcher */
+.tools { display: flex; gap: 4px; flex-wrap: wrap; }
+.tools a {
+  text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+}
+.tools a:hover { color: var(--accent); }
+.tools a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+
+/* compress & convert */
+.single { max-width: 760px; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; }
+.single .field { min-width: 180px; }
+.field[hidden], .actions[hidden] { display: none; }
+.results { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.results:empty { display: none; }
+.results li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.results .meta { flex: 1; min-width: 0; }
+.results .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.results .sizes { font-size: 14px; }
+.results .saved { color: #067647; font-weight: 600; }
+.results .dim { color: var(--muted); font-size: 12.5px; }
+.results .warn { color: var(--danger); font-size: 12.5px; }
+.item-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.results .get {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--accent);
+  background: #fff; color: var(--accent); cursor: pointer;
+}
+.results .get:hover { background: var(--accent-soft); }
+.results .remove, .link {
+  border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 6px; padding: 2px 8px; font: inherit;
+}
+.results .remove { font-size: 18px; }
+.results .remove:hover, .link:hover { color: var(--danger); }
+.actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.actions #summary { flex: 1; font-size: 14px; font-weight: 600; }
+.actions .primary { width: auto; font-size: 14px; padding: 9px 16px; }
