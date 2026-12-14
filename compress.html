@@ -53,7 +53,17 @@
           </select>
         </label>
       </div>
-      <p class="hint">A file that already fits and needs no conversion is left exactly as it is.</p>
+      <div class="row">
+        <label class="field">Minimum width (px)
+          <input type="number" id="minw" min="0" step="1" placeholder="Any" inputmode="numeric">
+        </label>
+        <label class="field">Minimum height (px)
+          <input type="number" id="minh" min="0" step="1" placeholder="Any" inputmode="numeric">
+        </label>
+      </div>
+      <div class="presets"><button type="button" id="idPreset">ID photo · at least 1500 × 1000</button></div>
+      <p class="hint">Fill in the minimum only if a site asks for it. Smaller pictures are enlarged evenly, never cropped or stretched.
+        A file that already meets your settings and needs no conversion is left exactly as it is.</p>
     </div>
 
     <div class="card">

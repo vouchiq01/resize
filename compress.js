@@ -94,18 +94,28 @@
 
   // ---------- image → image of a given format, under a limit ----------
 
+  const NO_MIN = { w: 0, h: 0 };
+  const meets = (pic, min) => pic.width >= min.w && pic.height >= min.h;
+
   /**
    * pic: { source, width, height } (anything drawImage accepts).
+   * min: smallest width and height allowed in pixels; a smaller picture is enlarged.
    * Returns { blob, width, height, quality, scale, fits }.
    */
-  async function fitImage(pic, format, limit, check) {
-    const base = Math.min(1, Math.sqrt(MAX_PIXELS / (pic.width * pic.height)));
+  async function fitImage(pic, format, limit, check, min = NO_MIN) {
+    const minScale = Math.max(min.w / pic.width, min.h / pic.height);
+    if (minScale * minScale * pic.width * pic.height > MAX_PIXELS) {
+      throw new Error('That minimum size is too large for this picture.');
+    }
+    const base = Math.max(minScale, Math.min(1, Math.sqrt(MAX_PIXELS / (pic.width * pic.height))));
     const background = format === 'jpg' ? '#fff' : null;
 
     let cache = null;
     const canvasAt = (scale) => {
       if (cache?.scale !== scale) {
-        cache = { scale, canvas: draw(pic.source, pic.width, pic.height, pic.width * scale, pic.height * scale, background) };
+        // The max() stops rounding from leaving a side one pixel short of the minimum.
+        const w = Math.max(min.w, Math.round(pic.width * scale)), h = Math.max(min.h, Math.round(pic.height * scale));
+        cache = { scale, canvas: draw(pic.source, pic.width, pic.height, w, h, background) };
       }
       return cache.canvas;
     };
@@ -136,7 +146,7 @@
 
     // 2. Fewer pixels: find the largest scale that fits.
     const quality = lossy ? Q_RESIZED : undefined;
-    const floor = Math.min(base, 200 / Math.max(pic.width, pic.height));
+    const floor = Math.max(minScale, Math.min(base, 200 / Math.max(pic.width, pic.height)));
     let lo = floor, hi = base, best = null;
     for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) / 2;
@@ -146,8 +156,17 @@
     }
     if (!best) {
       best = await attempt(floor, quality);
-      if (!best.fits && lossy) best = await attempt(floor, 0.4);
-      return best;
+      if (best.fits || !lossy) return best;
+      // Can't shrink any further, so the quality has to give.
+      let smallest = await attempt(floor, 0.3);
+      if (!smallest.fits) return smallest;
+      let qlo = 0.3, qhi = Q_RESIZED;
+      for (let i = 0; i < 5; i++) {
+        const mid = (qlo + qhi) / 2;
+        const r = await attempt(floor, mid);
+        if (r.fits) { smallest = r; qlo = mid; } else qhi = mid;
+      }
+      return smallest;
     }
 
     // 3. Spend any spare room on quality.
@@ -163,6 +182,9 @@
   }
 
   function imageNotes(r, pic) {
+    if (r.width > pic.width || r.height > pic.height) {
+      return [`Enlarged ${pic.width} × ${pic.height} → ${r.width} × ${r.height} px. This adds no detail, so check the text is readable`];
+    }
     if (r.width >= pic.width && r.height >= pic.height) {
       return r.quality === undefined ? ['Full resolution, lossless'] : ['Full resolution kept'];
     }
@@ -240,8 +262,8 @@
     return { jpeg, width, height, ptWidth: width * k, ptHeight: height * k };
   };
 
-  async function imageToPdf(file, kind, pic, limit, check) {
-    if (kind === 'jpg') {
+  async function imageToPdf(file, kind, pic, limit, check, min) {
+    if (kind === 'jpg' && meets(pic, min)) {
       const bytes = await toBytes(file);
       const info = jpegInfo(bytes);
       if (info && info.channels === 3 && info.orientation === 1) {
@@ -249,7 +271,7 @@
         if (!limit || blob.size <= limit) return { blob, notes: ['Original picture placed in the PDF unchanged'], fits: true };
       }
     }
-    const r = await fitImage(pic, 'jpg', limit && limit - 1500, check); // leave room for the PDF wrapper
+    const r = await fitImage(pic, 'jpg', limit && limit - 1500, check, min); // leave room for the PDF wrapper
     const blob = picturesToPdf([imagePage(await toBytes(r.blob), r.width, r.height)], stem(file.name));
     return { blob, notes: imageNotes(r, pic), fits: !limit || blob.size <= limit };
   }
@@ -488,7 +510,7 @@
   // ---------- one input file → one or more output files ----------
 
   /** Returns { outputs: [{ name, blob }], notes: string[], fits: boolean } */
-  async function processFile(file, { limit, format }, check = () => {}) {
+  async function processFile(file, { limit, format, min = NO_MIN }, check = () => {}) {
     const kind = kindOf(file);
     if (!kind) throw new Error('This file type is not supported. Use a PDF or an image.');
     const name = stem(file.name);
@@ -508,8 +530,11 @@
         let fits = true, resized = 0;
         for (let n = 1; n <= doc.numPages; n++) {
           check();
-          const { canvas } = await renderPage(doc, n, PDF_IMAGE_DPI);
-          const r = await fitImage({ source: canvas, width: canvas.width, height: canvas.height }, format, limit, check);
+          // Render sharper where the minimum asks for it: better than enlarging afterwards.
+          const at1 = (await doc.getPage(n)).getViewport({ scale: 1 });
+          const dpi = Math.max(PDF_IMAGE_DPI, Math.ceil(72 * Math.max(min.w / at1.width, min.h / at1.height)));
+          const { canvas } = await renderPage(doc, n, dpi);
+          const r = await fitImage({ source: canvas, width: canvas.width, height: canvas.height }, format, limit, check, min);
           fits &&= r.fits;
           if (r.width < canvas.width) resized++;
           const suffix = doc.numPages > 1 ? `_page${String(n).padStart(String(doc.numPages).length, '0')}` : '';
@@ -525,24 +550,25 @@
 
     // Images. If nothing needs to change, hand back the very same file.
     const sameFormat = format === kind || (format === 'auto' && kind !== 'image');
-    if (limit && file.size <= limit && sameFormat) {
-      return single(kind, { blob: file, notes: ['Already under the limit, left untouched'], fits: true }, false);
-    }
+    const hasMin = min.w > 0 || min.h > 0;
+    const asIs = () => single(kind, { blob: file, notes: ['Already meets your settings, left untouched'], fits: true }, false);
+    if (!hasMin && limit && file.size <= limit && sameFormat) return asIs();
 
     const pic = await loadImage(file);
     try {
-      if (format === 'pdf') return single('pdf', await imageToPdf(file, kind, pic, limit, check), true);
+      if (hasMin && sameFormat && meets(pic, min) && (!limit || file.size <= limit)) return asIs();
+      if (format === 'pdf') return single('pdf', await imageToPdf(file, kind, pic, limit, check, min), true);
 
       let out = format;
       if (format === 'auto') {
         if (!limit && kind !== 'image') out = kind;
         else out = kind !== 'jpg' && hasTransparency(pic) ? 'webp' : 'jpg';
       }
-      let r = await fitImage(pic, out, limit, check);
+      let r = await fitImage(pic, out, limit, check, min);
       const notes = imageNotes(r, pic);
 
       // Without a limit, never hand back something bigger than what came in.
-      if (!limit && out === kind && r.blob.size >= file.size) {
+      if (!limit && out === kind && meets(pic, min) && r.blob.size >= file.size) {
         return single(kind, { blob: file, notes: ['Already as small as it can get without losing quality'], fits: true }, false);
       }
       if (out !== kind) notes.push(`Converted to ${out.toUpperCase()}`);
@@ -606,6 +632,7 @@
   const el = {
     target: $('target'), custom: $('custom'), customField: $('customField'), format: $('format'),
     file: $('file'), drop: $('drop'), results: $('results'),
+    minw: $('minw'), minh: $('minh'), idPreset: $('idPreset'),
     actions: $('actions'), summary: $('summary'), all: $('all'), clear: $('clear'),
   };
 
@@ -616,7 +643,8 @@
     let limit = null;
     if (v === 'custom') limit = Math.max(10, parseFloat(el.custom.value) || 300) * 1000;
     else if (v !== 'none') limit = Number(v);
-    return { limit, format: el.format.value };
+    const px = (input) => Math.max(0, Math.floor(Number(input.value)) || 0);
+    return { limit, format: el.format.value, min: { w: px(el.minw), h: px(el.minh) } };
   }
 
   function save(blob, name) {
@@ -759,6 +787,9 @@
   for (const control of [el.target, el.custom, el.format]) {
     control.addEventListener('change', () => { settingsChanged(); redo(); });
   }
+  // The minimum size is not remembered: it belongs to one site's rule and would enlarge later files.
+  for (const control of [el.minw, el.minh]) control.addEventListener('change', redo);
+  el.idPreset.addEventListener('click', () => { el.minw.value = 1500; el.minh.value = 1000; redo(); });
   el.file.addEventListener('change', () => { addFiles(el.file.files); el.file.value = ''; });
   el.clear.addEventListener('click', () => {
     state.generation++;

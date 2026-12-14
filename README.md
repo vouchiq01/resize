@@ -21,7 +21,8 @@ A second page (`compress.html`) that gets files under an upload limit: 100 KB, 2
 
 - Takes PDF, JPG, PNG, WEBP, GIF, BMP and other images the browser can open (only the first frame of an animation). Word, Excel and HEIC files are not supported
 - Saves as PDF, JPG, PNG or WEBP. A PDF saved as pictures gives one file per page, downloadable as a ZIP
-- A file that already fits and needs no conversion is returned unchanged
+- A file that already meets the settings and needs no conversion is returned unchanged
+- Optional minimum width and height in pixels, for sites that require one (such as 1500 × 1000 for an ID photo). Smaller pictures are enlarged evenly, which adds no detail. It applies to pictures, not to PDFs saved as PDF
 - Images: quality is lowered only slightly first; resolution is reduced only if that is not enough
 - PDFs: lossless re-save, then recompressing the pictures inside (text stays selectable), and only as a last resort saving pages as pictures
 - Files are processed on your device. PDFs need [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/), loaded from the jsDelivr CDN the first time a PDF is added
